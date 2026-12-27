@@ -1,10 +1,13 @@
 package com.errnovate.app
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Message
 import android.webkit.CookieManager
@@ -18,11 +21,16 @@ import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+
+    private val notifPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
 
     private val filePickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -143,6 +151,14 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
         webView.loadUrl("https://errnovate37.web.app")
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) webView.goBack() else finish()
@@ -158,6 +174,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         TimelineWidgetProvider.refreshAll(applicationContext)
+        ScoreWidgetProvider.refreshAll(applicationContext)
     }
 
     class ErrnovateBridge(private val context: Context) {
@@ -168,6 +185,8 @@ class MainActivity : AppCompatActivity() {
                 .putString(TimelineWidgetProvider.KEY_TIMELINE_JSON, jsonPayload)
                 .apply()
             TimelineWidgetProvider.refreshAll(context)
+            ScoreWidgetProvider.refreshAll(context)
+            TaskNotificationScheduler.scheduleFromJson(context, jsonPayload)
         }
     }
 }
