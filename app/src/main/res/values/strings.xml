@@ -1,4 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Errnovate</string>
+    <string name="widget_timeline_name">Today\'s Timeline</string>
+    <string name="widget_score_name">Holistic Day Score</string>
+    <string name="widget_description">Pure OLED Today\'s Timeline with live sync</string>
 </resources>
