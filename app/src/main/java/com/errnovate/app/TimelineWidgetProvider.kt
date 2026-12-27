@@ -97,6 +97,7 @@ class TimelineWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_timeline)
+            WidgetStyleHelper.applyBackground(context, views, R.id.widgetBgImage)
 
             val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getString(KEY_TIMELINE_JSON, null)
