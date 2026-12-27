@@ -106,6 +106,7 @@ class ScoreWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_score)
+            WidgetStyleHelper.applyBackground(context, views, R.id.widgetBgImage)
             val raw = context.getSharedPreferences(TimelineWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
                 .getString(TimelineWidgetProvider.KEY_TIMELINE_JSON, null)
 
