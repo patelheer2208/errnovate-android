@@ -8,8 +8,10 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
+import android.os.Build
 import android.os.Bundle
 import android.os.Message
+import android.provider.Settings
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
@@ -175,6 +177,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         TimelineWidgetProvider.refreshAll(applicationContext)
         ScoreWidgetProvider.refreshAll(applicationContext)
+        PomodoroWidgetProvider.refreshAll(applicationContext)
     }
 
     class ErrnovateBridge(private val context: Context) {
@@ -186,7 +189,22 @@ class MainActivity : AppCompatActivity() {
                 .apply()
             TimelineWidgetProvider.refreshAll(context)
             ScoreWidgetProvider.refreshAll(context)
+            PomodoroWidgetProvider.refreshAll(context)
             TaskNotificationScheduler.scheduleFromJson(context, jsonPayload)
+            PomodoroLiveService.syncFromPrefs(context)
+        }
+
+        @JavascriptInterface
+        fun requestOverlayPermissionIfNeeded() {
+            if (!Settings.canDrawOverlays(context)) {
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:${context.packageName}")
+                ).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                context.startActivity(intent)
+            }
         }
     }
 }
