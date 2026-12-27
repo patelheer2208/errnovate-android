@@ -26,17 +26,21 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+        run: |
+          gradle assembleDebug --no-daemon
+          VERSION=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          cp app/build/outputs/apk/debug/app-debug.apk "Errnovate-v${VERSION}.apk"
+          echo "APK_NAME=Errnovate-v${VERSION}.apk" >> $GITHUB_ENV
 
       - name: Upload Errnovate APK
         uses: actions/upload-artifact@v4
         with:
-          name: Errnovate-Timeline-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Errnovate-APK
+          path: ${{ env.APK_NAME }}
 
       - name: Publish Latest Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes || true
-          gh release create latest app/build/outputs/apk/debug/app-debug.apk --title "Errnovate Android Latest" --notes "Latest Errnovate Android WebView + Pure-OLED Timeline Widget APK"
+          gh release create latest "${{ env.APK_NAME }}" --title "Errnovate Android (${{ env.APK_NAME }})" --notes "Latest Errnovate Android WebView + Pure-OLED Timeline Widget APK"
