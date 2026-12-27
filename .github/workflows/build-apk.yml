@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -31,3 +33,10 @@ jobs:
         with:
           name: Errnovate-Timeline-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish Latest Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes || true
+          gh release create latest app/build/outputs/apk/debug/app-debug.apk --title "Errnovate Android Latest" --notes "Latest Errnovate Android WebView + Pure-OLED Timeline Widget APK"
