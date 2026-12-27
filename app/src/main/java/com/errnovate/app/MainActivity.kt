@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Message
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
@@ -39,6 +40,17 @@ class MainActivity : AppCompatActivity() {
         fileChooserCallback = null
     }
 
+    private fun isInAppAuthOrSiteUrl(url: String): Boolean {
+        val host = Uri.parse(url).host?.lowercase() ?: return false
+        return host == "errnovate37.web.app" ||
+            host == "errnovate37.firebaseapp.com" ||
+            host == "accounts.google.com" ||
+            host == "accounts.youtube.com" ||
+            host == "apis.google.com" ||
+            host.endsWith(".googleusercontent.com") ||
+            host.endsWith(".gstatic.com")
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,8 +66,12 @@ class MainActivity : AppCompatActivity() {
                 databaseEnabled = true
                 allowFileAccess = true
                 mediaPlaybackRequiresUserGesture = false
+                setSupportMultipleWindows(true)
+                javaScriptCanOpenWindowsAutomatically = true
                 cacheMode = WebSettings.LOAD_DEFAULT
-                userAgentString = settings.userAgentString.replace("; wv", "")
+                userAgentString = settings.userAgentString
+                    .replace("; wv", "")
+                    .replace("Version/4.0 ", "")
             }
             CookieManager.getInstance().setAcceptCookie(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
@@ -68,10 +84,7 @@ class MainActivity : AppCompatActivity() {
                     request: WebResourceRequest?
                 ): Boolean {
                     val url = request?.url?.toString() ?: return false
-                    if (url.startsWith("https://errnovate37.web.app") ||
-                        url.startsWith("https://accounts.google.com") ||
-                        url.startsWith("https://errnovate37.firebaseapp.com")
-                    ) {
+                    if (isInAppAuthOrSiteUrl(url)) {
                         return false
                     }
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -80,6 +93,35 @@ class MainActivity : AppCompatActivity() {
             }
 
             webChromeClient = object : WebChromeClient() {
+                override fun onCreateWindow(
+                    view: WebView?,
+                    isDialog: Boolean,
+                    isUserGesture: Boolean,
+                    resultMsg: Message?
+                ): Boolean {
+                    val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+                    val tempWebView = WebView(this@MainActivity).apply {
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.userAgentString = this@apply.settings.userAgentString
+                            .replace("; wv", "")
+                            .replace("Version/4.0 ", "")
+                        webViewClient = object : WebViewClient() {
+                            override fun shouldOverrideUrlLoading(
+                                v: WebView?,
+                                req: WebResourceRequest?
+                            ): Boolean {
+                                val targetUrl = req?.url?.toString() ?: return false
+                                view?.loadUrl(targetUrl)
+                                return true
+                            }
+                        }
+                    }
+                    transport.webView = tempWebView
+                    resultMsg.sendToTarget()
+                    return true
+                }
+
                 override fun onShowFileChooser(
                     webView: WebView?,
                     filePathCallback: ValueCallback<Array<Uri>>?,
@@ -106,6 +148,11 @@ class MainActivity : AppCompatActivity() {
                 if (webView.canGoBack()) webView.goBack() else finish()
             }
         })
+    }
+
+    override fun onPause() {
+        super.onPause()
+        CookieManager.getInstance().flush()
     }
 
     override fun onResume() {
