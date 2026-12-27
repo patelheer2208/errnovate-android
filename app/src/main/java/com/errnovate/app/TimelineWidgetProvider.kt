@@ -1,5 +1,6 @@
 package com.errnovate.app
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -12,6 +13,25 @@ import org.json.JSONObject
 
 class TimelineWidgetProvider : AppWidgetProvider() {
 
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        val action = intent.action
+        if (action == ACTION_TICK_UPDATE || action == Intent.ACTION_USER_PRESENT) {
+            refreshAll(context)
+            scheduleMinuteTick(context)
+        }
+    }
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        scheduleMinuteTick(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        cancelMinuteTick(context)
+    }
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -20,11 +40,46 @@ class TimelineWidgetProvider : AppWidgetProvider() {
         for (appWidgetId in appWidgetIds) {
             updateSingleWidget(context, appWidgetManager, appWidgetId)
         }
+        scheduleMinuteTick(context)
     }
 
     companion object {
         const val PREFS_NAME = "errnovate_widget"
         const val KEY_TIMELINE_JSON = "timeline_json"
+        const val ACTION_TICK_UPDATE = "com.errnovate.app.ACTION_TICK_UPDATE"
+
+        fun scheduleMinuteTick(context: Context) {
+            val mgr = AppWidgetManager.getInstance(context)
+            val ids = mgr.getAppWidgetIds(ComponentName(context, TimelineWidgetProvider::class.java))
+            if (ids.isEmpty()) return
+
+            val alarmMgr = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val intent = Intent(context, TimelineWidgetProvider::class.java).apply {
+                action = ACTION_TICK_UPDATE
+            }
+            val pi = PendingIntent.getBroadcast(
+                context,
+                1001,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val nextMinute = ((System.currentTimeMillis() / 60000L) + 1L) * 60000L
+            alarmMgr.set(AlarmManager.RTC, nextMinute, pi)
+        }
+
+        fun cancelMinuteTick(context: Context) {
+            val alarmMgr = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val intent = Intent(context, TimelineWidgetProvider::class.java).apply {
+                action = ACTION_TICK_UPDATE
+            }
+            val pi = PendingIntent.getBroadcast(
+                context,
+                1001,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            alarmMgr.cancel(pi)
+        }
 
         fun refreshAll(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
